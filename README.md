@@ -5,7 +5,7 @@ through scenario-driven role-play with text + voice, Claude-powered conversation
 partners, and Haiku-powered grammar/pronunciation corrections.
 
 ## Stack
-- Node 20 + TypeScript (ESM, NodeNext)
+- Node 24 + TypeScript (ESM, NodeNext)
 - grammY (Telegram), Mongoose + Typegoose (MongoDB)
 - Anthropic Claude Sonnet 4.6 (character) + Haiku 4.5 (corrections)
 - Deepgram nova-3 (STT) + Google Cloud TTS (id-ID-Wavenet-A)

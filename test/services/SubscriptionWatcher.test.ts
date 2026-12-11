@@ -11,14 +11,14 @@ beforeEach(clearMemoryMongo);
 test('expireDueSubscriptions flips active->expired only for past expiry', async () => {
   await UserModel.create({
     telegramId: 1,
-    locale: 'en',
+   
     plan: 'paid',
     subscriptionStatus: 'active',
     subscriptionPeriodEnd: new Date(Date.now() - 1000),
   });
   await UserModel.create({
     telegramId: 2,
-    locale: 'en',
+   
     plan: 'paid',
     subscriptionStatus: 'active',
     subscriptionPeriodEnd: new Date(Date.now() + 1e9),

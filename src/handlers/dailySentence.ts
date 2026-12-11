@@ -1,10 +1,7 @@
 import { InlineKeyboard, type Api } from 'grammy';
 import type { DailySentenceEntry } from '../services/DailySentenceService.js';
 import type { BotCtx, BotDeps } from '../bot.js';
-
-function escapeHtml(s: string): string {
-  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
+import { escapeHtml } from '../services/session/html.js';
 
 /** Build the daily-sentence message (HTML) and its 🔄 Another button. */
 export function renderDailySentence(
@@ -74,7 +71,9 @@ export async function sweepDailySentences(
   let sent = 0;
   for (const user of candidates) {
     const ls = user.lastSeenAt;
-    const target = new Date(
+    // clamped to 23:44 UTC: the sweep runs every 15 min and the once-per-day guard
+    // resets at midnight, so a later target could fall between two sweeps forever
+    const target = Math.min(
       Date.UTC(
         now.getUTCFullYear(),
         now.getUTCMonth(),
@@ -82,8 +81,9 @@ export async function sweepDailySentences(
         ls.getUTCHours(),
         ls.getUTCMinutes(),
       ),
+      dayStart.getTime() + (24 * 60 - 16) * 60_000,
     );
-    if (now < target) continue; // not yet their hour today
+    if (now.getTime() < target) continue; // not yet their hour today
 
     const picked = deps.dailySentence.pick(user.seenSentenceIds ?? []);
     if (!picked) continue; // empty pool

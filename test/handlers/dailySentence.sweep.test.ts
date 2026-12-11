@@ -156,11 +156,11 @@ test('dailyAnotherCallback returns early without a callback message', async () =
 test('sweepDailySentences sends to due users, gates on target time, opts out on 403', async () => {
   await clearMemoryMongo();
   // user 1: lastSeen 08:00 → due at 12:00; eligible
-  await UserModel.create({ telegramId: 1, locale: 'en', lastSeenAt: new Date('2026-06-17T08:00:00Z') });
+  await UserModel.create({ telegramId: 1, lastSeenAt: new Date('2026-06-17T08:00:00Z') });
   // user 2: lastSeen 20:00 → target 20:00 > now 12:00; NOT yet due
-  await UserModel.create({ telegramId: 2, locale: 'en', lastSeenAt: new Date('2026-06-16T20:00:00Z') });
+  await UserModel.create({ telegramId: 2, lastSeenAt: new Date('2026-06-16T20:00:00Z') });
   // user 3: due, but send throws 403 → should be opted out
-  await UserModel.create({ telegramId: 3, locale: 'en', lastSeenAt: new Date('2026-06-17T07:00:00Z') });
+  await UserModel.create({ telegramId: 3, lastSeenAt: new Date('2026-06-17T07:00:00Z') });
 
   const sentTo: number[] = [];
   const api = {
@@ -188,4 +188,18 @@ test('sweepDailySentences sends to due users, gates on target time, opts out on 
   assert.equal((await repo.getByTelegramId(2))!.lastDailySentenceAt ?? null, null);
   // user 3 blocked → opted out
   assert.equal((await repo.getByTelegramId(3))!.dailySentenceOptOut, true);
+});
+
+test('sweepDailySentences reaches users whose habitual time is in the last minutes of the UTC day', async () => {
+  await clearMemoryMongo();
+  await UserModel.create({ telegramId: 1, lastSeenAt: new Date('2026-06-16T23:58:00Z') });
+  const sentTo: number[] = [];
+  const api = { sendMessage: async (chatId: number) => { sentTo.push(chatId); return { message_id: 1 }; } };
+  const deps = { usersRepo: repo, dailySentence: svc, logger: { info() {}, warn() {}, debug() {}, error() {} } };
+  const opts = { activeWindowMs: 14 * 24 * 60 * 60 * 1000 };
+  await sweepDailySentences(api as never, deps as never, { ...opts, now: new Date('2026-06-17T23:40:00Z') });
+  assert.deepEqual(sentTo, []);
+  // the last sweep of the day (they run every 15 min) lands before 23:58
+  await sweepDailySentences(api as never, deps as never, { ...opts, now: new Date('2026-06-17T23:55:00Z') });
+  assert.deepEqual(sentTo, [1]);
 });
