@@ -41,3 +41,35 @@ test('judgeSpokenAnswer returns true on YES and false on NO', async () => {
   } as never;
   assert.equal(await svc.judgeSpokenAnswer('selamat pagi', 'makan'), false);
 });
+
+function withFakeClient(create: (req: any) => Promise<unknown>): AnthropicService {
+  const svc = new AnthropicService({ apiKey: 'k', logger });
+  (svc as never as { client: unknown }).client = { messages: { create } };
+  return svc;
+}
+
+test('reads the text block even when the response starts with a thinking block', async () => {
+  const svc = withFakeClient(async () => ({
+    stop_reason: 'end_turn',
+    content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: ' Halo! ' }],
+  }));
+  assert.equal(await svc.respondAsCharacter('sys', [{ role: 'user', content: 'hai' }]), 'Halo!');
+});
+
+test('a refusal is an error, not an empty reply', async () => {
+  const svc = withFakeClient(async () => ({ stop_reason: 'refusal', content: [] }));
+  await assert.rejects(() => svc.correctTurn('a', 'b'), /declined/);
+});
+
+test('respondAsCharacter puts a user turn before an opener-first history', async () => {
+  let sent: { role: string }[] = [];
+  const svc = withFakeClient(async (req) => {
+    sent = req.messages;
+    return { stop_reason: 'end_turn', content: [{ type: 'text', text: 'ok' }] };
+  });
+  await svc.respondAsCharacter('sys', [
+    { role: 'assistant', content: 'Mau ke mana?' },
+    { role: 'user', content: 'Canggu' },
+  ]);
+  assert.deepEqual(sent.map((m) => m.role), ['user', 'assistant', 'user']);
+});

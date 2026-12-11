@@ -47,3 +47,15 @@ test('successful payment promotes user to paid + sets expiry +30d', async () => 
   assert.equal(u!.subscriptionStatus, 'active');
   assert.equal(u!.subscriptionPeriodEnd!.toISOString(), '2026-06-20T00:00:00.000Z');
 });
+
+test('paying again before expiry extends the period instead of resetting it', async () => {
+  const users = new UsersRepo();
+  await UserModel.create({ telegramId: 3, plan: 'free' });
+  const now = new Date('2026-05-21T00:00:00Z');
+  const pay = (id: string, at: Date) =>
+    recordSuccessfulPayment({ telegramId: 3, telegramChargeId: id, starsAmount: 199, payload: 'sub:monthly', usersRepo: users, now: at });
+  await pay('charge-3a', now);
+  await pay('charge-3b', new Date('2026-05-31T00:00:00Z'));
+  const u = await users.getByTelegramId(3);
+  assert.equal(u!.subscriptionPeriodEnd!.toISOString(), '2026-07-20T00:00:00.000Z');
+});

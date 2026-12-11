@@ -30,7 +30,8 @@ const tts = new TtsService();
 async function generate(card: QuizCard) {
   const res = await anthropic.messages.create({
     model: MODEL_SONNET,
-    max_tokens: 1000,
+    max_tokens: 4096, // thinking counts toward the cap on this model
+    output_config: { effort: 'low' },
     messages: [{ role: 'user', content: buildEnrichmentPrompt(card) }],
   });
   const block = res.content.find((c) => c.type === 'text');

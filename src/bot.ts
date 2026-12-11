@@ -138,7 +138,7 @@ export function createBot(deps: BotDeps): Bot<BotCtx> {
       return;
     }
     const session = await deps.conversation.deps.sessions.findById(sessionObjectId);
-    if (!session) return;
+    if (!session || session.telegramId !== ctx.from.id) return;
     const turns = session.turns;
     const reversedUserIdx = [...turns].reverse().findIndex((t) => t.role === 'user');
     if (reversedUserIdx < 0) return;

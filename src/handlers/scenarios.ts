@@ -1,6 +1,9 @@
 import { InlineKeyboard } from 'grammy';
 import type { BotCtx } from '../bot.js';
 
+/** appended to the character's last line when the scenario hit its turn limit */
+export const SCENARIO_DONE = '\n\n🏁 Scenario complete! Tap 🎭 Scenarios to start another.';
+
 export async function scenariosCommand(ctx: BotCtx): Promise<void> {
   const list = ctx.deps.scenarioEngine.list();
   const kb = new InlineKeyboard();
@@ -16,6 +19,11 @@ export async function startCallback(ctx: BotCtx): Promise<void> {
   if (!m || !m[1]) return;
   await ctx.answerCallbackQuery();
 
+  // stale button for a removed scenario: bail before spending the daily quota
+  if (!ctx.deps.scenarioEngine.get(m[1])) {
+    await ctx.reply('That scenario is no longer available. Tap 🎭 Scenarios for the current list.');
+    return;
+  }
   const ent = await ctx.deps.entitlement.canStartScenario(ctx.from.id);
   if (!ent.allowed) {
     await ctx.reply(

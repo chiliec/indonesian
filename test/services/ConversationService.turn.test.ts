@@ -44,3 +44,25 @@ test('handleUserTurn throws if session ended', async () => {
   await sessions.endSession(session._id, 'user');
   await assert.rejects(() => svc.handleUserTurn(session._id, 'hi'));
 });
+
+test('handleUserTurn ends the scenario at its maxTurns-th user message', async () => {
+  const sessions = new SessionsRepo();
+  const engine = await ScenarioEngine.load(scenariosDir);
+  const svc = new ConversationService({ sessions, engine, anthropic: new FakeAnthropic() as any, logger: null as any });
+  const { session } = await svc.start(444, 'ojek-to-canggu');
+  const max = engine.get('ojek-to-canggu')!.maxTurns;
+  for (let i = 1; i < max; i++) assert.equal((await svc.handleUserTurn(session._id, 'ya')).ended, false);
+  assert.equal((await svc.handleUserTurn(session._id, 'ya')).ended, true);
+  assert.equal((await sessions.findById(session._id))!.endReason, 'maxTurns');
+  await assert.rejects(() => svc.handleUserTurn(session._id, 'ya'));
+});
+
+test('starting a scenario ends the previous active one', async () => {
+  const sessions = new SessionsRepo();
+  const engine = await ScenarioEngine.load(scenariosDir);
+  const svc = new ConversationService({ sessions, engine, anthropic: new FakeAnthropic() as any, logger: null as any });
+  const first = await svc.start(444, 'ojek-to-canggu');
+  const second = await svc.start(444, 'warung-order');
+  assert.equal((await sessions.findById(first.session._id))!.status, 'ended');
+  assert.equal((await sessions.findActive(444))!._id.toString(), second.session._id.toString());
+});

@@ -18,7 +18,7 @@ test('settingsDailyCallback toggles opt-out from on → off → on', async () =>
     from: { id: 1 },
     deps: { usersRepo: repo },
     answerCallbackQuery: async () => {},
-    reply: async () => {},
+    editMessageReplyMarkup: async () => {},
   } as never;
 
   // starts enabled (opt-out unset) → first toggle disables (opt-out true)

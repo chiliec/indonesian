@@ -65,6 +65,11 @@ export interface AppendTurnInput {
 
 export class SessionsRepo {
   async create(input: CreateSessionInput): Promise<ConversationSession> {
+    // one active scenario per user: otherwise /end would resurface the older one
+    await SessionModel.updateMany(
+      { telegramId: input.telegramId, status: 'active' },
+      { $set: { status: 'ended', endReason: 'auto', endedAt: new Date() } },
+    );
     return SessionModel.create({
       telegramId: input.telegramId,
       scenarioId: input.scenarioId,

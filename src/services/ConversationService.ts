@@ -33,7 +33,7 @@ export class ConversationService {
     sessionId: Types.ObjectId,
     userText: string,
     audioFileId?: string,
-  ): Promise<{ characterReply: string; turnCount: number }> {
+  ): Promise<{ characterReply: string; turnCount: number; ended: boolean }> {
     const session = await this.deps.sessions.findById(sessionId);
     if (!session) throw new Error('session not found');
     if (session.status !== 'active') throw new Error('session not active');
@@ -53,6 +53,10 @@ export class ConversationService {
     const reply = await this.deps.anthropic.respondAsCharacter(scenario.systemPrompt, history);
     await this.deps.sessions.appendTurn(sessionId, { role: 'assistant', text: reply });
     const turnCount = session.turns.length + 2;
-    return { characterReply: reply, turnCount };
+    // maxTurns counts the learner's messages; it bounds the per-scenario LLM spend
+    const userTurns = session.turns.filter((t) => t.role === 'user').length + 1;
+    const ended = userTurns >= scenario.maxTurns;
+    if (ended) await this.deps.sessions.endSession(sessionId, 'maxTurns');
+    return { characterReply: reply, turnCount, ended };
   }
 }

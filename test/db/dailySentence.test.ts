@@ -33,15 +33,15 @@ test('findDailySentenceCandidates filters opt-out, dormant, and already-sent-tod
   const activeSince = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000);
 
   // eligible: active, not opted out, never sent
-  await UserModel.create({ telegramId: 1, locale: 'en', lastSeenAt: new Date('2026-06-16T09:00:00Z') });
+  await UserModel.create({ telegramId: 1, lastSeenAt: new Date('2026-06-16T09:00:00Z') });
   // opted out
-  await UserModel.create({ telegramId: 2, locale: 'en', lastSeenAt: now, dailySentenceOptOut: true });
+  await UserModel.create({ telegramId: 2, lastSeenAt: now, dailySentenceOptOut: true });
   // dormant (>14d)
-  await UserModel.create({ telegramId: 3, locale: 'en', lastSeenAt: new Date('2026-05-01T09:00:00Z') });
+  await UserModel.create({ telegramId: 3, lastSeenAt: new Date('2026-05-01T09:00:00Z') });
   // already sent today
-  await UserModel.create({ telegramId: 4, locale: 'en', lastSeenAt: now, lastDailySentenceAt: new Date('2026-06-17T06:00:00Z') });
+  await UserModel.create({ telegramId: 4, lastSeenAt: now, lastDailySentenceAt: new Date('2026-06-17T06:00:00Z') });
   // sent yesterday → eligible again
-  await UserModel.create({ telegramId: 5, locale: 'en', lastSeenAt: now, lastDailySentenceAt: new Date('2026-06-16T06:00:00Z') });
+  await UserModel.create({ telegramId: 5, lastSeenAt: now, lastDailySentenceAt: new Date('2026-06-16T06:00:00Z') });
 
   const found = await repo.findDailySentenceCandidates({ activeSince, dayStart });
   const ids = found.map((u) => u.telegramId).sort((a, b) => a - b);

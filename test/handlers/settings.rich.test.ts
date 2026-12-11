@@ -19,7 +19,7 @@ test('settingsRichCallback toggles richCards off → on → off and shows the st
     from: { id: 1 },
     deps: { usersRepo: repo },
     answerCallbackQuery: async () => {},
-    reply: async (_text: string, opts: { reply_markup: { inline_keyboard: { text: string }[][] } }) => {
+    editMessageReplyMarkup: async (opts: { reply_markup: { inline_keyboard: { text: string }[][] } }) => {
       labels.push(opts.reply_markup.inline_keyboard.flat().map((b) => b.text).join('|'));
     },
   } as never;
